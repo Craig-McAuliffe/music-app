@@ -30,7 +30,7 @@ jobs:
       - run: >
           gradle --no-daemon --write-verification-metadata sha256 --write-locks
           :core:test :android:assembleDebug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: locks
           path: |
