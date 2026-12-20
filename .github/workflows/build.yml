@@ -1,0 +1,75 @@
+# Builds everything on GitHub's machines; your Mac only downloads the results.
+#   - macOS runner: Swift app (Apple frameworks only, no package downloads)
+#   - Linux runner: Kotlin core tests + Android debug APK
+# Results appear under the workflow run's "Artifacts".
+#
+# Hardening TODO: pin each action to a full commit SHA instead of a version tag
+# (Dependabot can then keep the SHAs updated).
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-latest   # Apple Silicon
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: macos
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test
+        run: swift test
+      - name: Build
+        run: swift build -c release --arch arm64
+      - name: Assemble Player.app
+        run: |
+          APP=build/Player.app
+          rm -rf build && mkdir -p "$APP/Contents/MacOS"
+          cp "$(swift build -c release --arch arm64 --show-bin-path)/Player" "$APP/Contents/MacOS/Player"
+          cp Support/Info.plist "$APP/Contents/Info.plist"
+          # Ad-hoc signature with the sandbox entitlements and hardened runtime.
+          codesign --force --sign - --options runtime --entitlements Support/Player.entitlements "$APP"
+          codesign --verify --verbose "$APP"
+          codesign -d --entitlements - "$APP"
+          ditto -c -k --keepParent "$APP" build/Player-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-app
+          path: macos/build/Player-macos.zip
+          retention-days: 14
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.3"
+      # GitHub's Ubuntu image ships the Android SDK (ANDROID_HOME is preset).
+      - run: gradle --no-daemon :core:test :android:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: android/build/outputs/apk/debug/*.apk
+          retention-days: 14

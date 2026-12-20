@@ -1,0 +1,38 @@
+# Android only (the macOS app has no dependencies to lock).
+# Run by hand (Actions → lock-deps → Run workflow) after changing
+# gradle/libs.versions.toml. Downloads the "locks" artifact containing the
+# exact versions and SHA-256 checksums of every dependency. Review the
+# files and commit them; from then on any changed or tampered dependency
+# fails the build.
+name: lock-deps
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.3"
+      - run: >
+          gradle --no-daemon --write-verification-metadata sha256 --write-locks
+          :core:test :android:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: locks
+          path: |
+            gradle/verification-metadata.xml
+            */gradle.lockfile

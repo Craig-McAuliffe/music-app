@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+/dist/
+macos/.build/
+macos/build/
+.swiftpm/
