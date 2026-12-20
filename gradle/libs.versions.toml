@@ -2,7 +2,7 @@
 [versions]
 kotlin = "2.5.0"
 agp = "9.5.3"
-coroutines = "1.10.2"
+coroutines = "1.11.0"
 media3 = "1.8.0"
 composeBom = "2025.08.00"     # AndroidX Compose (Android UI)
 activityCompose = "1.13.0"
