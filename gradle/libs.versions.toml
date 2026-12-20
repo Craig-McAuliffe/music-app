@@ -4,7 +4,7 @@ kotlin = "2.5.0"
 agp = "9.5.3"
 coroutines = "1.10.2"
 media3 = "1.8.0"
-composeBom = "2025.08.00"     # AndroidX Compose (Android UI)
+composeBom = "2026.12.00"     # AndroidX Compose (Android UI)
 activityCompose = "1.13.0"
 junit = "4.13.2"
 
